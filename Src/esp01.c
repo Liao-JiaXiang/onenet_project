@@ -127,12 +127,13 @@ void ESP01_Connect_Server(char* ip, uint16_t port)
  */
 void ESP01_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
+    extern uint8_t uart2_rx_byte;
     uint8_t received_byte;
     
     if(huart->Instance == USART2)
     {
-        // 获取接收到的数据
-        received_byte = huart->pRxBuffPtr[0];
+        // 获取接收到的数据 - 从正确的缓冲区获取
+        received_byte = uart2_rx_byte;
         
         // 将接收到的数据存储到缓冲区
         if(esp01_rx_index < ESP01_BUFFER_SIZE - 1)
@@ -154,8 +155,7 @@ void ESP01_UART_RxCpltCallback(UART_HandleTypeDef *huart)
             esp01_response_received = 0;
         }
         
-        // 重新启动接收中断
-        HAL_UART_Receive_IT(&huart2, &huart->pRxBuffPtr[0], 1);
+
     }
 }
 

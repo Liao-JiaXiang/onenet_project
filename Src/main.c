@@ -49,6 +49,8 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+// 定义一个字节的接收缓冲区
+uint8_t uart2_rx_byte;
 uint8_t servo_angle_level = 0;  // 舵机角度档位 (0-9)
 /* USER CODE END PV */
 
@@ -256,7 +258,7 @@ int main(void)
 	ESP01_Init();
 	
 	// 启动串口2接收中断
-	HAL_UART_Receive_IT(&huart2, (uint8_t*)&huart2.pRxBuffPtr[0], 1);
+	HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);
 	
 	// 启动TIM3 PWM输出
 	HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
@@ -386,6 +388,8 @@ void SystemClock_Config(void)
   * @param  huart: UART handle
   * @retval None
   */
+
+
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
   if(huart->Instance == USART2)
@@ -393,8 +397,8 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     // 调用ESP01模块的接收回调函数
     ESP01_UART_RxCpltCallback(huart);
     
-    // 重新启动接收中断
-    HAL_UART_Receive_IT(&huart2, (uint8_t*)&huart2.pRxBuffPtr[0], 1);
+    // 重新启动接收中断，使用正确的接收缓冲区
+    HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);
   }
 }
 /* USER CODE END 4 */

@@ -163,7 +163,7 @@ void Key_Scan(void)
     }
   }
 }
-/* USER CODE BEGIN 1 */
+
 // ESP01连接测试函数
 void Test_ESP01_Connection(void)
 {
@@ -200,7 +200,7 @@ void Display_ESP01_Response(void)
         OLED_ShowString(0, 0, display_str, 12, 0);
     }
 }
-/* USER CODE END 1 */
+
 
 /* USER CODE END 0 */
 

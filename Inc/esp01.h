@@ -12,4 +12,8 @@ void ESP01_Connect_Server(char* ip, uint16_t port);
 void ESP01_Send_Data(char* data);
 void ESP01_UART_RxCpltCallback(UART_HandleTypeDef *huart);
 
+// 数据获取函数
+char* ESP01_Get_Response(void);
+uint16_t ESP01_Get_Response_Length(void);
+
 #endif /* ESP01_H */

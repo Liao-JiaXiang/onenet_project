@@ -67,24 +67,24 @@ void ESP01_Send_Cmd(char* cmd, uint16_t timeout)
 void ESP01_Test_Connection(void)
 {
     // 发送基本的AT指令测试模块是否响应
-    ESP01_Send_Cmd("AT\r\n", 1000);
-    HAL_Delay(500);
+    ESP01_Send_Cmd("AT\r\n", 2000);
+    // HAL_Delay(500);
     
-    // 检查版本信息
-    ESP01_Send_Cmd("AT+GMR\r\n", 1000);
-    HAL_Delay(500);
+    // // 检查版本信息
+    // ESP01_Send_Cmd("AT+GMR\r\n", 1000);
+    // HAL_Delay(500);
     
-    // 检查WiFi连接状态
-    ESP01_Send_Cmd("AT+CIFSR\r\n", 1000);
-    HAL_Delay(500);
+    // // 检查WiFi连接状态
+    // ESP01_Send_Cmd("AT+CIFSR\r\n", 1000);
+    // HAL_Delay(500);
     
-    // 检查WiFi模式
-    ESP01_Send_Cmd("AT+CWMODE?\r\n", 1000);
-    HAL_Delay(500);
+    // // 检查WiFi模式
+    // ESP01_Send_Cmd("AT+CWMODE?\r\n", 1000);
+    // HAL_Delay(500);
     
-    // 检查连接的WiFi列表
-    ESP01_Send_Cmd("AT+CWLAP\r\n", 3000);
-    HAL_Delay(1000);
+    // // 检查连接的WiFi列表
+    // ESP01_Send_Cmd("AT+CWLAP\r\n", 3000);
+    // HAL_Delay(1000);
 }
 
 /**
@@ -178,4 +178,24 @@ void ESP01_Send_Data(char* data)
     
     // 发送实际数据
     ESP01_Send_Cmd(data, 1000);
+}
+
+/**
+ * @brief  获取ESP01模块返回的响应数据
+ * @param  无
+ * @retval 指向响应数据缓冲区的指针
+ */
+char* ESP01_Get_Response(void)
+{
+    return esp01_rx_buffer;
+}
+
+/**
+ * @brief  获取ESP01模块返回的响应数据长度
+ * @param  无
+ * @retval 响应数据长度
+ */
+uint16_t ESP01_Get_Response_Length(void)
+{
+    return esp01_rx_index;
 }

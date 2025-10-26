@@ -28,6 +28,7 @@
 #include "DHT11.h"
 #include "oled.h"
 #include "esp01.h"
+#include <string.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -79,32 +80,6 @@ typedef struct {
 
 key_info_t key1_info = {key1_Pin, key1_GPIO_Port, KEY_RELEASED, 0};
 
-void OLED_show(void)
-{
-	OLED_ShowString(0,0,"UNICORN_LI",16, 1);    
-	OLED_ShowString(0,2,"unicorn_li_123",12,0);
-	OLED_ShowCHinese(0,4,0,1); 
-	OLED_ShowCHinese(16,4,1,1);
-	OLED_ShowCHinese(32,4,2,1);
-	OLED_ShowCHinese(0,6,0,0); 
-	OLED_ShowCHinese(16,6,1,0);
-	OLED_ShowCHinese(32,6,2,0);
-
-	OLED_ShowNum(48,4,6,1,16, 0);
-	OLED_ShowNum(48,7,77,2,12, 1);
-	OLED_DrawBMP(90,0,122, 4,BMP1,0);
-	OLED_DrawBMP(90,4,122, 8,BMP1,1);
-
-//	OLED_HorizontalShift(0x26);
-
-
-	//  float num1=-231.24;
-	//  float num2=23.375;
-
-	//OLED_ShowString(0,0,"Show Decimal",12,0);
-	//OLED_Showdecimal(0,4,num1,3,2,12, 0);
-	//OLED_Showdecimal(0,6,num2,2,3,16, 1);
-}
 
 // 显示温湿度数据
 void Display_Temp_Humi(uint8_t temp, uint8_t humi)
@@ -196,14 +171,34 @@ void Test_ESP01_Connection(void)
     ESP01_Test_Connection();
     
     // 在OLED上显示测试信息
-    OLED_ShowString(0, 6, "ESP01 Testing...", 12, 0);
+    // OLED_ShowString(0, 6, "ESP01 Testing...", 12, 0);
 }
 
-// 显示ESP01状态信息
-void Display_ESP01_Status(char* status)
+// // 显示ESP01状态信息
+// void Display_ESP01_Status(char* status)
+// {
+//     OLED_ShowString(0, 6, "                ", 12, 0); // 清除之前的显示
+//     OLED_ShowString(0, 6, status, 12, 0);
+// }
+
+// 显示ESP01返回的数据
+void Display_ESP01_Response(void)
 {
-    OLED_ShowString(0, 6, "                ", 12, 0); // 清除之前的显示
-    OLED_ShowString(0, 6, status, 12, 0);
+    // 获取ESP01模块返回的数据
+    char* response = ESP01_Get_Response();
+    uint16_t response_len = ESP01_Get_Response_Length();
+    
+    // 清除之前显示的内容(使用空格覆盖第7行)
+    OLED_ShowString(0, 0, "                    ", 12, 0); // 20个空格
+    
+    // 显示响应数据(最多显示20个字符，防止超出屏幕范围)
+    if(response_len > 0) {
+        char display_str[21];  // 20个字符 + 1个结束符
+        uint16_t copy_len = (response_len < 20) ? response_len : 20;
+        strncpy(display_str, response, copy_len);
+        display_str[copy_len] = '\0';  // 确保字符串结束
+        OLED_ShowString(0, 0, display_str, 12, 0);
+    }
 }
 /* USER CODE END 1 */
 
@@ -247,10 +242,9 @@ int main(void)
   
 	OLED_Init();                           
 	OLED_Clear();                         
-	// OLED_show();
 	
 	// 初始化显示内容
-	OLED_ShowString(0, 0, "DHT11 Sensor", 12, 0);
+	// OLED_ShowString(0, 0, "DHT11 Sensor", 12, 0);
 	OLED_ShowString(0, 2, "Humi:", 12, 0);
 	OLED_ShowString(72, 2, "%RH", 12, 0);
 	OLED_ShowString(0, 4, "Temp:", 12, 0);
@@ -300,7 +294,7 @@ int main(void)
         if(display_error) {
           // 初始化显示内容
           OLED_Clear();
-          OLED_ShowString(0, 0, "DHT11 Sensor", 12, 0);
+          // OLED_ShowString(0, 0, "DHT11 Sensor", 12, 0);
           OLED_ShowString(0, 2, "Humi:", 12, 0);
           OLED_ShowString(72, 2, "%RH", 12, 0);
           OLED_ShowString(0, 4, "Temp:", 12, 0);
@@ -331,9 +325,13 @@ int main(void)
      {
        esp01_test_tick = HAL_GetTick();
        Test_ESP01_Connection();
-       Display_ESP01_Status("Testing...");
-       HAL_Delay(1000);
-       Display_ESP01_Status("Test Complete");
+      //  Display_ESP01_Status("Testing...");
+      //  HAL_Delay(1000);
+      //  Display_ESP01_Status("Test Complete");
+      //  HAL_Delay(1000);
+       
+       // 显示ESP01模块返回的数据
+       Display_ESP01_Response();
      }
     
     // 短延时以避免过度占用CPU

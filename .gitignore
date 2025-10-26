@@ -1,0 +1,168 @@
+# Keil MDK编译产物
+MDK-ARM/*.axf
+MDK-ARM/*.hex
+MDK-ARM/*.map
+MDK-ARM/*.htm
+MDK-ARM/*.lnp
+MDK-ARM/*.sct
+MDK-ARM/*.crf
+MDK-ARM/*.d
+MDK-ARM/*.o
+MDK-ARM/*.dep
+MDK-ARM/*.bak
+MDK-ARM/*.lst
+MDK-ARM/*.plg
+MDK-ARM/*.tra
+MDK-ARM/*.elf
+MDK-ARM/*.bin
+MDK-ARM/*.build_log.htm
+MDK-ARM/*.uvgui*
+
+# 编译输出目录
+MDK-ARM/RTE/
+MDK-ARM/Objects/
+MDK-ARM/Listings/
+MDK-ARM/Build/
+MDK-ARM/Debug/
+MDK-ARM/Release/
+
+# 所有子目录中的编译产物
+**/*.o
+**/*.hex
+**/*.axf
+**/*.map
+**/*.elf
+**/*.bin
+**/*.lst
+**/*.crf
+**/*.d
+**/*.dep
+**/*.lnp
+**/*.bak
+**/*.plg
+**/*.tra
+**/*.sct
+**/*.htm
+**/*.build_log.htm
+
+# 临时文件和日志
+*.tmp
+*.log
+*.tmp~
+*.log~
+*.swp
+*.swo
+*.swn
+*.temp
+
+# 系统文件
+.DS_Store
+Thumbs.db
+*.pyc
+*.pyo
+ehthumbs_vista.db
+Icon?
+
+# 调试文件
+*.uvoptx
+*.uvprojx
+*.uvmpw
+*.uvlayout
+*.uvdbg
+*.dbg
+
+# 版本控制文件
+.git/
+.svn/
+
+# 用户配置文件
+*.uvgui.*
+*.uvguix.*
+*.uvproj.bak
+*.uvopt.bak
+.uvoptx
+.uvprojx
+
+# IDE相关文件
+.vscode/
+*.launch
+*.settings/
+*.cproject
+*.project
+.metadata/
+
+# Keil特定文件
+*.uv4
+*.uv4.log
+*.uv4.log.lock
+*.uvopt
+*.uvproj
+*.uvlink
+*.uvlink2
+*.uvdebug
+
+# 编译生成的中间文件
+*.iex
+*.dep
+*.lnp
+*.bak
+*.i
+*.s
+
+# 其他可能的编译产物
+*.out
+*.exe
+*.dll
+*.lib
+*.a
+*.so
+*.dylib
+*.class
+
+# STM32CubeMX生成文件
+*.ioc
+*.mxproject
+*.ioc.backup
+
+# 文档和说明文件备份
+*.md~
+*.txt~
+*.pdf~
+
+# 环境变量文件
+.env
+.env.local
+.env.*.local
+
+# Coverage
+coverage/
+*.lcov
+*.gcda
+*.gcno
+
+# Valgrind
+*.valgrind
+
+# CLion
+.idea/
+
+# Eclipse
+.project
+.settings/
+
+# Visual Studio
+*.sln
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Xcode
+*.pbxproj
+*.xcworkspace
+*.xcuserdata
+
+# OS generated files
+._*
+.Spotlight-V100
+.Trashes

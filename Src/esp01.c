@@ -67,7 +67,7 @@ void ESP01_Send_Cmd(char* cmd, uint16_t timeout)
 void ESP01_Test_Connection(void)
 {
     // 发送基本的AT指令测试模块是否响应
-    ESP01_Send_Cmd("AT\r\n", 2000);
+    ESP01_Send_Cmd("AT", 2000);
     // HAL_Delay(500);
     
     // // 检查版本信息
@@ -141,7 +141,7 @@ void ESP01_UART_RxCpltCallback(UART_HandleTypeDef *huart)
             esp01_rx_buffer[esp01_rx_index++] = received_byte;
             
             // 检查是否接收到完整的响应（以换行符结尾）
-            if(received_byte == '\n')
+            if(received_byte == '\r')
             {
                 esp01_response_received = 1;
                 // 添加字符串结束符

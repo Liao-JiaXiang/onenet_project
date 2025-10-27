@@ -195,7 +195,7 @@ void Display_ESP01_Response(void)
     
     // 显示响应数据(最多显示20个字符，防止超出屏幕范围)
     if(response_len > 0) {
-        char display_str[21];  // 20个字符 + 1个结束符
+        char display_str[21] = {0};  // 20个字符 + 1个结束符
         uint16_t copy_len = (response_len < 20) ? response_len : 20;
         strncpy(display_str, response, copy_len);
         display_str[copy_len] = '\0';  // 确保字符串结束

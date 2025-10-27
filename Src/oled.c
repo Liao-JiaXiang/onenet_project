@@ -159,7 +159,11 @@ unsigned int oled_pow(uint8_t m,uint8_t n)
  */
 void OLED_ShowChar(uint8_t x,uint8_t y,uint8_t chr,uint8_t Char_Size,uint8_t Color_Turn)
 {
-	unsigned char c=0,i=0;
+		unsigned char c=0,i=0;
+		if(chr < ' ')
+		{
+			chr = ' ';
+		}
 		c=chr-' ';//得到偏移后的值
 		if(x>128-1){x=0;y=y+2;}
 		if(Char_Size ==16)

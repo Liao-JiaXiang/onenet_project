@@ -19,7 +19,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "i2c.h"
-#include "tim.h"
+// #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
@@ -28,6 +28,8 @@
 #include "DHT11.h"
 #include "oled.h"
 #include "esp01.h"
+#include "key.h"
+// #include "servo.h"
 #include <string.h>
 /* USER CODE END Includes */
 
@@ -51,7 +53,9 @@
 /* USER CODE BEGIN PV */
 // 定义一个字节的接收缓冲区
 uint8_t uart2_rx_byte;
-uint8_t servo_angle_level = 0;  // 舵机角度档位 (0-9)
+
+// KEY1按键计数变量
+uint32_t key1_count = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -62,108 +66,15 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-uint32_t key1_count = 0;  // KEY1按键计数变量
-
-// 按键消抖相关变量
-#define KEY_SCAN_INTERVAL 5  // 按键扫描间隔(ms)
-#define KEY_STABLE_COUNT  4  // 稳定状态计数(20ms/5ms = 4次)
-
-typedef enum {
-  KEY_RELEASED = 0,
-  KEY_PRESSED
-} key_state_t;
-
-typedef struct {
-  uint16_t pin;
-  GPIO_TypeDef* port;
-  key_state_t state;
-  uint8_t stable_count;
-} key_info_t;
-
-key_info_t key1_info = {key1_Pin, key1_GPIO_Port, KEY_RELEASED, 0};
 
 
 // 显示温湿度数据
 void Display_Temp_Humi(uint8_t temp, uint8_t humi)
 {
-	// 不再清屏，改用局部更新方式来避免屏幕闪烁
-	// 固定内容已在初始化时显示，这里只需更新变化的数据
-	
 	// 更新湿度值
 	OLED_ShowNum(48, 2, humi, 2, 12, 0);
-	
 	// 更新温度值
 	OLED_ShowNum(48, 4, temp, 2, 12, 0);
-}
-
-// 显示KEY1按键计数值
-void Display_Key1_Count(void)
-{
-	// 在第6行显示"KEY1 Count:"和计数值
-	OLED_ShowString(0, 6, "KEY1 Count:", 12, 0);
-	OLED_ShowNum(72, 6, key1_count, 5, 12, 0);  // 显示5位数字
-}
-
-// 设置舵机角度(档位0-9)
-void Set_Servo_Angle(uint8_t level)
-{
-  // 舵机角度范围通常为0-180度
-  // 对应的PWM脉冲宽度通常为0.5ms-2.5ms (周期20ms)
-  // 即占空比范围为2.5%-12.5%
-  // TIM3配置: Prescaler=71, Period=19999
-  // 计算公式: Pulse = (0.5ms + level*(2.0ms/9)) * (72MHz/(71+1)) / 1000
-  // 简化后: Pulse = 500 + level * 2000/9
-  
-  if(level > 9) level = 9;  // 限制在0-9范围内
-  
-  uint32_t pulse = 500 + (level * 2000U + 4) / 9;  // 四舍五入
-  __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse);  // 设置比较值
-}
-
-// 按键扫描处理函数
-void Key_Scan(void)
-{
-  // 处理KEY1
-  if(HAL_GPIO_ReadPin(key1_info.port, key1_info.pin) == GPIO_PIN_RESET)  // 按键按下
-  {
-    if(key1_info.state == KEY_RELEASED)
-    {
-      key1_info.stable_count++;
-      if(key1_info.stable_count >= KEY_STABLE_COUNT)
-      {
-        key1_info.state = KEY_PRESSED;
-        key1_info.stable_count = 0;
-        // 按键按下处理
-        key1_count++;
-        Display_Key1_Count();
-        
-        // 舵机角度控制：每次按键按下，角度档位加1，循环切换0-9档
-        servo_angle_level = key1_count;
-        if(servo_angle_level > 9) servo_angle_level %= 10;
-        Set_Servo_Angle(servo_angle_level);
-      }
-    }
-    else
-    {
-      key1_info.stable_count = 0;  // 重置计数
-    }
-  }
-  else  // 按键释放
-  {
-    if(key1_info.state == KEY_PRESSED)
-    {
-      key1_info.stable_count++;
-      if(key1_info.stable_count >= KEY_STABLE_COUNT)
-      {
-        key1_info.state = KEY_RELEASED;
-        key1_info.stable_count = 0;
-      }
-    }
-    else
-    {
-      key1_info.stable_count = 0;  // 重置计数
-    }
-  }
 }
 
 // ESP01连接测试函数
@@ -171,17 +82,8 @@ void Test_ESP01_Connection(void)
 {
     // 测试ESP01模块连接
     ESP01_Test_Connection();
-    
-    // 在OLED上显示测试信息
-    // OLED_ShowString(0, 6, "ESP01 Testing...", 12, 0);
 }
 
-// // 显示ESP01状态信息
-// void Display_ESP01_Status(char* status)
-// {
-//     OLED_ShowString(0, 6, "                ", 12, 0); // 清除之前的显示
-//     OLED_ShowString(0, 6, status, 12, 0);
-// }
 
 // 显示ESP01返回的数据
 void Display_ESP01_Response(void)
@@ -200,6 +102,36 @@ void Display_ESP01_Response(void)
         strncpy(display_str, response, copy_len);
         display_str[copy_len] = '\0';  // 确保字符串结束
         OLED_ShowString(0, 0, display_str, 12, 0);
+    }
+}
+
+// 显示KEY1按键计数值
+void Display_Key1_Count(void)
+{
+    // 在第6行显示"KEY1 Count:"和计数值
+    OLED_ShowString(0, 6, "KEY1 Count:", 12, 0);
+    OLED_ShowNum(72, 6, key1_count, 5, 12, 0);  // 显示5位数字
+}
+
+// 按键事件处理回调函数
+void key_event_callback(key_event_t event)
+{
+    switch(event)
+    {
+        case KEY_EVENT_CLICK:
+            // 点击事件处理
+            key1_count++;
+            Display_Key1_Count();
+            break;
+            
+        case KEY_EVENT_LONG_PRESS:
+            // 长按事件处理
+            key1_count = 0;  // 长按清零计数
+            Display_Key1_Count();
+            break;
+            
+        default:
+            break;
     }
 }
 
@@ -239,8 +171,6 @@ int main(void)
   MX_TIM3_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-  HAL_GPIO_TogglePin(GPIOC,GPIO_PIN_13);
-	HAL_Delay(500);
   
 	OLED_Init();                           
 	OLED_Clear();                         
@@ -251,19 +181,22 @@ int main(void)
 	OLED_ShowString(72, 2, "%RH", 12, 0);
 	OLED_ShowString(0, 4, "Temp:", 12, 0);
 	OLED_ShowString(72, 4, "C", 12, 0);
-	// 初始化显示KEY1计数值
-	Display_Key1_Count();
 	
 	// 初始化ESP01模块
 	ESP01_Init();
 	
+	// 设置按键事件回调函数
+	set_key_callback(key_event_callback);
+	// 初始化显示KEY1计数值
+	Display_Key1_Count();
+	
 	// 启动串口2接收中断
 	HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);
 	
-	// 启动TIM3 PWM输出
-	HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
-	// 设置舵机初始角度(档位0)
-	Set_Servo_Angle(servo_angle_level);
+	// // 启动TIM3 PWM输出
+	// HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
+	// // 设置舵机初始角度(档位0)
+	// Set_Servo_Angle(servo_angle_level);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -327,11 +260,6 @@ int main(void)
      {
        esp01_test_tick = HAL_GetTick();
        Test_ESP01_Connection();
-      //  Display_ESP01_Status("Testing...");
-      //  HAL_Delay(1000);
-      //  Display_ESP01_Status("Test Complete");
-      //  HAL_Delay(1000);
-       
        // 显示ESP01模块返回的数据
        Display_ESP01_Response();
      }

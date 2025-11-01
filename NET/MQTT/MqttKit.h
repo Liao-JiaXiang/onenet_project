@@ -120,8 +120,7 @@ uint8 MQTT_PacketConnect(const int8 *user, const int8 *password, const int8 *dev
 /*--------------------------------连接响应解包--------------------------------*/
 uint8 MQTT_UnPacketConnectAck(uint8 *rev_data);
 
-/*--------------------------------数据点上传组包--------------------------------*/
-uint1 MQTT_PacketSaveData(const int8 *devid, int16 send_len, int8 *type_bin_head, uint8 type, MQTT_PACKET_STRUCTURE *mqttPacket);
+
 
 /*--------------------------------命令下发解包--------------------------------*/
 uint8 MQTT_UnPacketCmd(uint8 *rev_data, int8 **cmdid, int8 **req, uint16 *req_len);

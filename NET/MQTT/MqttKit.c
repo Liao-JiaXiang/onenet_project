@@ -386,32 +386,7 @@ uint8 MQTT_UnPacketConnectAck(uint8 *rev_data)
 }
 
 //==========================================================
-//	函数名称：	MQTT_PacketSaveData
-//
-//	函数功能：	数据点上传组包
-//
-//	入口参数：	devid：设备ID(可为空)
-//				send_buf：json缓存buf
-//				send_len：json总长
-//				type_bin_head：bin文件的消息头
-//				type：类型
-//
-//	返回参数：	0-成功		1-失败
-//
-//	说明：		
-//==========================================================
-uint1 MQTT_PacketSaveData(const int8 *devid, int16 send_len, int8 *type_bin_head, uint8 type, MQTT_PACKET_STRUCTURE *mqttPacket)
-{
 
-	if(MQTT_PacketPublish(MQTT_PUBLISH_ID, "$sys/0f2k5BIcU9/bishe/thing/property/post", NULL, send_len, MQTT_QOS_LEVEL0, 0, 1, mqttPacket) == 0)  //Publish消息
-	{
-
-	}
-	else
-		return 1;
-
-	return 0;
-}
 
 //==========================================================
 //	函数名称：	MQTT_UnPacketCmd

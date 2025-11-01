@@ -5,8 +5,7 @@
 
 // 硬件驱动
 #include "main.h"
-#include "usart.h"
-#include "gpio.h"
+
 
 // C库
 #include <string.h>
@@ -20,7 +19,7 @@
 extern UART_HandleTypeDef huart2;
 
 unsigned char esp8266_buf[ESP8266_BUF_SIZE];
-unsigned short esp8266_cnt = 0, esp8266_cntPre = 0;
+unsigned int esp8266_cnt = 0, esp8266_cntPre = 0;
 uint8_t uart2_rx_byte;
 
 //==========================================================
@@ -207,27 +206,6 @@ unsigned char *ESP8266_GetIPD(unsigned short timeOut)
 //==========================================================
 void ESP8266_Init(void)
 {
-	
-	// ESP8266复位引脚初始化
-	// 假设使用GPIOA的第0引脚作为复位引脚
-	GPIO_InitTypeDef GPIO_InitStruct = {0};
-	
-	// 使能GPIOA时钟
-	__HAL_RCC_GPIOA_CLK_ENABLE();
-	
-	// 配置GPIOA0为输出模式
-	GPIO_InitStruct.Pin = GPIO_PIN_0;
-	GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-	GPIO_InitStruct.Pull = GPIO_NOPULL;
-	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-	HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-	
-	// 复位ESP8266模块
-	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_RESET);
-	ESP8266_DelayMs(250);
-	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_SET);
-	ESP8266_DelayMs(500);
-	
 	ESP8266_Clear();
 	while(ESP8266_SendCmd("AT\r\n", "OK"))
 		ESP8266_DelayMs(500);

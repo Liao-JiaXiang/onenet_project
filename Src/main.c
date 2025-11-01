@@ -330,7 +330,7 @@ void SystemClock_Config(void)
 //  if(huart->Instance == USART2)
 //  {
 //    // 调用ESP01模块的接收回调函数
-//    ESP01_UART_RxCpltCallback(huart);
+//     (huart);
 //    
 //    // 重新启动接收中断，使用正确的接收缓冲区
 //    HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);

@@ -26,11 +26,11 @@ typedef enum {
 
 // 按键信息结构体
 typedef struct {
-  uint16_t pin;
-  GPIO_TypeDef* port;
-  key_state_t state;
-  uint8_t stable_count;
-  uint32_t press_time;     // 按下时间戳
+  uint16_t pin;            // 按键引脚号
+  GPIO_TypeDef* port;      // 按键GPIO端口
+  key_state_t state;       // 按键当前状态
+  uint8_t stable_count;    // 稳定状态计数器，用于消抖处理
+  uint32_t press_time;     // 按下时间戳，用于长按检测
 } key_info_t;
 
 

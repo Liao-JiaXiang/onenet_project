@@ -1,5 +1,5 @@
 //单片机头文件
-#include "stm32f10x.h"
+#include "main.h"
 
 //网络设备
 #include "esp8266.h"
@@ -10,7 +10,6 @@
 
 //硬件驱动
 #include "usart.h"
-#include "delay.h"
 //#include "dht11.h"
 
 //C库
@@ -19,21 +18,20 @@
 #include <stdbool.h>
 //==============
 #include "cJSON.h"
-#include "led.h"
-#include "fans.h"
-#include "pump.h"
+//#include "led.h"
+//#include "fans.h"
+//#include "pump.h"
 
 
 #define PROID		"0f2k5BIcU9"  //产品ID
-
 #define AUTH_INFO	"version=2018-10-31&res=products%2F0f2k5BIcU9%2Fdevices%2Fbishe&et=1917057674&method=md5&sign=0Gk8G8RhNbYspiC%2ByXzgmg%3D%3D"
 #define DEVID		"bishe"   //设备名称
 
-#define DEVICE_NAME		"bishe"
 
-extern unsigned char esp8266_buf[512];
-
-extern int temp,humi;
+// 外部变量声明
+extern unsigned char esp8266_buf[ESP8266_BUF_SIZE];
+extern int temp, humi;
+extern UART_HandleTypeDef huart2;
 
 
 //==========================================================
@@ -68,7 +66,7 @@ _Bool OneNet_DevLink(void)
 			{
 				switch(MQTT_UnPacketConnectAck(dataPtr))
 				{
-					case 0:UsartPrintf(USART_DEBUG, "Tips:	连接成功\r\n");status = 0;break;
+					case 0:status = 0;break;
 					
 					
 					case 1:break;
@@ -125,7 +123,7 @@ void OneNet_SendData(void)
 	
 	MQTT_PACKET_STRUCTURE mqttPacket = {NULL, 0, 0, 0};		//协议包
 	
-	char buf[512];
+	char buf[256];
 	short body_len = 0, i = 0;
 	memset(buf, 0, sizeof(buf));    //清空buff
 	body_len=MqttOnenet_Savedata(buf);	
@@ -166,9 +164,7 @@ void OneNET_Subscribe(void)
 	char topic_buf[128];
 	const char *topic = topic_buf;
 	
-	snprintf(topic_buf, sizeof(topic_buf), "$sys/%s/%s/thing/property/set", PROID, DEVICE_NAME);
-	
-	UsartPrintf(USART_DEBUG, "Subscribe Topic: %s\r\n", topic_buf);
+	snprintf(topic_buf, sizeof(topic_buf), "$sys/%s/%s/thing/property/set", PROID, DEVID);
 	
 	if(MQTT_PacketSubscribe(MQTT_SUBSCRIBE_ID, MQTT_QOS_LEVEL0, &topic, 1, &mqtt_packet) == 0)
 	{
@@ -222,8 +218,6 @@ void OneNet_RevPro(unsigned char *cmd)
 			result = MQTT_UnPacketPublish(cmd, &cmdid_topic, &topic_len, &req_payload, &req_len, &qos, &pkt_id);	//解出topic和消息体
 			if(result == 0)
 			{
-					UsartPrintf(USART_DEBUG,"req: %s",req_payload);
-				
 					raw_json=cJSON_Parse(req_payload);
 					params_json=cJSON_GetObjectItem(raw_json,"params");
 					fan_json=cJSON_GetObjectItem(params_json,"fan");				

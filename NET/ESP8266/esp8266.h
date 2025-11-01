@@ -1,8 +1,13 @@
 #ifndef _ESP8266_H_
 #define _ESP8266_H_
 
+
 #define REV_OK		0	//接收完成标志
 #define REV_WAIT	1	//接收未完成标志
+
+// 缓冲区大小定义
+#define ESP8266_BUF_SIZE 128
+
 
 
 void ESP8266_Init(void);

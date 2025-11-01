@@ -1,27 +1,43 @@
 
 
-//单片机头文件
-#include "stm32f10x.h"
-
-//网络设备驱动
+// 网络设备驱动
 #include "esp8266.h"
 
-//硬件驱动
-#include "delay.h"
+// 硬件驱动
+#include "main.h"
 #include "usart.h"
+#include "gpio.h"
 
-//C库
+// C库
 #include <string.h>
 #include <stdio.h>
 
 #define ESP8266_WIFI_INFO		"AT+CWJAP=\"abcd\",\"88888888\"\r\n"//热点的AP频率要设置成2.4GHz
-
-//#define ESP8266_ONENET_INFO		"AT+CIPSTART=\"TCP\",\"183.230.40.39\",6002\r\n"    //旧版OneNET地址
 #define ESP8266_ONENET_INFO		"AT+CIPSTART=\"TCP\",\"mqtts.heclouds.com\",1883\r\n"  	//新版OneNET地址
 //#define ESP8266_ONENET_INFO		"AT+CIPSTART=\"TCP\",\"192.168.11.125\",8080\r\n"   //调试地址
 
-unsigned char esp8266_buf[128];
+// 声明外部UART句柄
+extern UART_HandleTypeDef huart2;
+
+unsigned char esp8266_buf[ESP8266_BUF_SIZE];
 unsigned short esp8266_cnt = 0, esp8266_cntPre = 0;
+uint8_t uart2_rx_byte;
+
+//==========================================================
+//	函数名称：	ESP8266_DelayMs
+//
+//	函数功能：	使用HAL库的延时函数
+//
+//	入口参数：	ms：延时毫秒数
+//
+//	返回参数：	无
+//
+//	说明：		替代原来的delay_ms函数
+//==========================================================
+void ESP8266_DelayMs(uint32_t ms)
+{
+	HAL_Delay(ms);
+}
 
 
 //==========================================================
@@ -90,7 +106,7 @@ _Bool ESP8266_SendCmd(char *cmd, char *res)
 	
 	unsigned char timeOut = 200;
 
-	Usart_SendString(USART2, (unsigned char *)cmd, strlen((const char *)cmd));
+	HAL_UART_Transmit(&huart2, (uint8_t *)cmd, strlen((const char *)cmd), 1000);
 	
 	while(timeOut--)
 	{
@@ -103,7 +119,7 @@ _Bool ESP8266_SendCmd(char *cmd, char *res)
 				return 0;
 			}
 		}
-		delay_ms(10);
+		ESP8266_DelayMs(10);
 	}
 	
 	return 1;
@@ -131,7 +147,7 @@ void ESP8266_SendData(unsigned char *data, unsigned short len)
 	sprintf(cmdBuf, "AT+CIPSEND=%d\r\n", len);		//发送命令
 	if(!ESP8266_SendCmd(cmdBuf, ">"))				//收到‘>’时可以发送数据
 	{
-		Usart_SendString(USART2, data, len);		//发送设备连接请求数据
+		HAL_UART_Transmit(&huart2, data, len, 1000);		//发送设备连接请求数据
 	}
 
 }
@@ -171,7 +187,7 @@ unsigned char *ESP8266_GetIPD(unsigned short timeOut)
 				
 			}
 		}
-		delay_ms(5);													//延时等待
+		ESP8266_DelayMs(5);													//延时等待
 	} while(timeOut--);
 	
 	return NULL;														//超时还未找到，返回空指针
@@ -192,61 +208,63 @@ unsigned char *ESP8266_GetIPD(unsigned short timeOut)
 void ESP8266_Init(void)
 {
 	
-	GPIO_InitTypeDef GPIO_Initure;
+	// ESP8266复位引脚初始化
+	// 假设使用GPIOA的第0引脚作为复位引脚
+	GPIO_InitTypeDef GPIO_InitStruct = {0};
 	
-	RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOA, ENABLE);
-
-	//ESP8266复位引脚
-	GPIO_Initure.GPIO_Mode = GPIO_Mode_Out_PP;
-	GPIO_Initure.GPIO_Pin = GPIO_Pin_0;					//GPIOA0-复位
-	GPIO_Initure.GPIO_Speed = GPIO_Speed_50MHz;
-	GPIO_Init(GPIOA, &GPIO_Initure);
+	// 使能GPIOA时钟
+	__HAL_RCC_GPIOA_CLK_ENABLE();
 	
-	GPIO_WriteBit(GPIOA, GPIO_Pin_0, Bit_RESET);
-	delay_ms(250);
-	GPIO_WriteBit(GPIOA, GPIO_Pin_0, Bit_SET);
-	delay_ms(500);
+	// 配置GPIOA0为输出模式
+	GPIO_InitStruct.Pin = GPIO_PIN_0;
+	GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+	GPIO_InitStruct.Pull = GPIO_NOPULL;
+	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+	HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+	
+	// 复位ESP8266模块
+	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_RESET);
+	ESP8266_DelayMs(250);
+	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_SET);
+	ESP8266_DelayMs(500);
 	
 	ESP8266_Clear();
-	UsartPrintf(USART_DEBUG, " 1. AT\r\n");
 	while(ESP8266_SendCmd("AT\r\n", "OK"))
-		delay_ms(500);
+		ESP8266_DelayMs(500);
 	
-	UsartPrintf(USART_DEBUG, "2. CWMODE\r\n");
 	while(ESP8266_SendCmd("AT+CWMODE=1\r\n", "OK"))
-		delay_ms(500);
+		ESP8266_DelayMs(500);
 		
-	UsartPrintf(USART_DEBUG, "4. CWJAP\r\n");
 	while(ESP8266_SendCmd(ESP8266_WIFI_INFO, "GOT IP"))
-		delay_ms(500);
+		ESP8266_DelayMs(500);
 	
-	UsartPrintf(USART_DEBUG, "5. CIPSTART\r\n");
 	while(ESP8266_SendCmd(ESP8266_ONENET_INFO, "CONNECT"))
-		delay_ms(500);
-
-	UsartPrintf(USART_DEBUG, "6. ESP8266 Init OK\r\n");
+		ESP8266_DelayMs(500);
+	
+	// 启动UART接收中断
+	HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);
 }
 
+
 //==========================================================
-//	函数名称：	USART2_IRQHandler
+//	函数名称：	HAL_UART_RxCpltCallback
 //
-//	函数功能：	串口2收发中断
+//	函数功能：	HAL库UART接收完成回调函数
 //
-//	入口参数：	无
+//	入口参数：	huart：UART句柄
 //
 //	返回参数：	无
 //
-//	说明：		
+//	说明：		处理ESP8266模块的数据接收
 //==========================================================
-void USART2_IRQHandler(void)
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-
-	if(USART_GetITStatus(USART2, USART_IT_RXNE) != RESET) //接收中断
+	if(huart->Instance == USART2)
 	{
 		if(esp8266_cnt >= sizeof(esp8266_buf))	esp8266_cnt = 0; //防止串口被刷爆
-		esp8266_buf[esp8266_cnt++] = USART2->DR;
+		esp8266_buf[esp8266_cnt++] = uart2_rx_byte;
 		
-		USART_ClearFlag(USART2, USART_FLAG_RXNE);
+		// 重新启动接收中断
+		HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);
 	}
-
 }

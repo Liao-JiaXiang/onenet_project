@@ -27,7 +27,7 @@
 /* USER CODE BEGIN Includes */
 #include "DHT11.h"
 #include "oled.h"
-#include "esp01.h"
+//#include "esp01.h"
 #include "key.h"
 // #include "servo.h"
 #include <string.h>
@@ -52,10 +52,13 @@
 
 /* USER CODE BEGIN PV */
 // 定义一个字节的接收缓冲区
-uint8_t uart2_rx_byte;
+//uint8_t uart2_rx_byte;
 
 // KEY1按键计数变量
 uint32_t key1_count = 0;
+
+// 温湿度变量，供ONENET模块使用
+int temp = 0, humi = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -77,33 +80,33 @@ void Display_Temp_Humi(uint8_t temp, uint8_t humi)
 	OLED_ShowNum(48, 4, temp, 2, 12, 0);
 }
 
-// ESP01连接测试函数
-void Test_ESP01_Connection(void)
-{
-    // 测试ESP01模块连接
-    ESP01_Test_Connection();
-}
+//// ESP01连接测试函数
+//void Test_ESP01_Connection(void)
+//{
+//    // 测试ESP01模块连接
+//    ESP01_Test_Connection();
+//}
 
 
-// 显示ESP01返回的数据
-void Display_ESP01_Response(void)
-{
-    // 获取ESP01模块返回的数据
-    char* response = ESP01_Get_Response();
-    uint16_t response_len = ESP01_Get_Response_Length();
-    
-    // 清除之前显示的内容(使用空格覆盖第7行)
-    OLED_ShowString(0, 0, "                    ", 12, 0); // 20个空格
-    
-    // 显示响应数据(最多显示20个字符，防止超出屏幕范围)
-    if(response_len > 0) {
-        char display_str[21] = {0};  // 20个字符 + 1个结束符
-        uint16_t copy_len = (response_len < 20) ? response_len : 20;
-        strncpy(display_str, response, copy_len);
-        display_str[copy_len] = '\0';  // 确保字符串结束
-        OLED_ShowString(0, 0, display_str, 12, 0);
-    }
-}
+//// 显示ESP01返回的数据
+//void Display_ESP01_Response(void)
+//{
+//    // 获取ESP01模块返回的数据
+//    char* response = ESP01_Get_Response();
+//    uint16_t response_len = ESP01_Get_Response_Length();
+//    
+//    // 清除之前显示的内容(使用空格覆盖第7行)
+//    OLED_ShowString(0, 0, "                    ", 12, 0); // 20个空格
+//    
+//    // 显示响应数据(最多显示20个字符，防止超出屏幕范围)
+//    if(response_len > 0) {
+//        char display_str[21] = {0};  // 20个字符 + 1个结束符
+//        uint16_t copy_len = (response_len < 20) ? response_len : 20;
+//        strncpy(display_str, response, copy_len);
+//        display_str[copy_len] = '\0';  // 确保字符串结束
+//        OLED_ShowString(0, 0, display_str, 12, 0);
+//    }
+//}
 
 // 显示KEY1按键计数值
 void Display_Key1_Count(void)
@@ -168,7 +171,7 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_I2C1_Init();
-  MX_TIM3_Init();
+//  MX_TIM3_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
   
@@ -183,7 +186,7 @@ int main(void)
 	OLED_ShowString(72, 4, "C", 12, 0);
 	
 	// 初始化ESP01模块
-	ESP01_Init();
+//	ESP01_Init();
 	
 	// 设置按键事件回调函数
 	set_key_callback(key_event_callback);
@@ -191,7 +194,7 @@ int main(void)
 	Display_Key1_Count();
 	
 	// 启动串口2接收中断
-	HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);
+//	HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);
 	
 	// // 启动TIM3 PWM输出
 	// HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
@@ -222,9 +225,13 @@ int main(void)
       dht11_update_tick = HAL_GetTick();
       
       // 读取DHT11数据
-      uint8_t temp, humi;
-      if(DHT11_Read_Data(&temp, &humi) == 0)  // 读取成功
+      uint8_t local_temp, local_humi;
+      if(DHT11_Read_Data(&local_temp, &local_humi) == 0)  // 读取成功
       {
+        // 更新全局变量供ONENET模块使用
+        temp = local_temp;
+        humi = local_humi;
+        
         // 如果之前显示错误，需要恢复显示正常界面
         if(display_error) {
           // 初始化显示内容
@@ -254,15 +261,15 @@ int main(void)
       HAL_GPIO_TogglePin(GPIOC,GPIO_PIN_13);
     }
     
-    // 每10000ms测试一次ESP01连接
-     static uint32_t esp01_test_tick = 0;
-     if(HAL_GetTick() - esp01_test_tick > 10000)
-     {
-       esp01_test_tick = HAL_GetTick();
-       Test_ESP01_Connection();
-       // 显示ESP01模块返回的数据
-       Display_ESP01_Response();
-     }
+//    // 每10000ms测试一次ESP01连接
+//     static uint32_t esp01_test_tick = 0;
+//     if(HAL_GetTick() - esp01_test_tick > 10000)
+//     {
+//       esp01_test_tick = HAL_GetTick();
+//       Test_ESP01_Connection();
+//       // 显示ESP01模块返回的数据
+//       Display_ESP01_Response();
+//     }
     
     // 短延时以避免过度占用CPU
     HAL_Delay(5);
@@ -318,17 +325,17 @@ void SystemClock_Config(void)
   */
 
 
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
-{
-  if(huart->Instance == USART2)
-  {
-    // 调用ESP01模块的接收回调函数
-    ESP01_UART_RxCpltCallback(huart);
-    
-    // 重新启动接收中断，使用正确的接收缓冲区
-    HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);
-  }
-}
+//void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+//{
+//  if(huart->Instance == USART2)
+//  {
+//    // 调用ESP01模块的接收回调函数
+//    ESP01_UART_RxCpltCallback(huart);
+//    
+//    // 重新启动接收中断，使用正确的接收缓冲区
+//    HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);
+//  }
+//}
 /* USER CODE END 4 */
 
 /**

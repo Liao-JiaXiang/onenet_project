@@ -5,22 +5,23 @@
 
 // 硬件驱动
 #include "main.h"
+#include "oled.h"
 
 
 // C库
 #include <string.h>
 #include <stdio.h>
 
-#define ESP8266_WIFI_INFO		"AT+CWJAP=\"abcd\",\"88888888\"\r\n"//热点的AP频率要设置成2.4GHz
+#define ESP8266_WIFI_INFO		"AT+CWJAP=\"iQOO Neo10 Pro\",\"123456789\"\r\n"//热点的AP频率要设置成2.4GHz
 #define ESP8266_ONENET_INFO		"AT+CIPSTART=\"TCP\",\"mqtts.heclouds.com\",1883\r\n"  	//新版OneNET地址
 //#define ESP8266_ONENET_INFO		"AT+CIPSTART=\"TCP\",\"192.168.11.125\",8080\r\n"   //调试地址
 
 // 声明外部UART句柄
 extern UART_HandleTypeDef huart2;
-
+extern uint8_t uart2_rx_byte;
 unsigned char esp8266_buf[ESP8266_BUF_SIZE];
 unsigned int esp8266_cnt = 0, esp8266_cntPre = 0;
-uint8_t uart2_rx_byte;
+
 
 //==========================================================
 //	函数名称：	ESP8266_DelayMs
@@ -209,15 +210,23 @@ void ESP8266_Init(void)
 	ESP8266_Clear();
 	while(ESP8266_SendCmd("AT\r\n", "OK"))
 		ESP8266_DelayMs(500);
-	
+   	OLED_ShowString(0, 0, "                    ", 12, 0); // 20个空格
+	OLED_ShowString(0, 0, "AT OK", 12, 0); 
+
 	while(ESP8266_SendCmd("AT+CWMODE=1\r\n", "OK"))
 		ESP8266_DelayMs(500);
+	OLED_ShowString(0, 0, "                    ", 12, 0); // 20个空格
+	OLED_ShowString(0, 0, "SET CWMODE", 12, 0); 
 		
 	while(ESP8266_SendCmd(ESP8266_WIFI_INFO, "GOT IP"))
 		ESP8266_DelayMs(500);
+	OLED_ShowString(0, 0, "                    ", 12, 0); // 20个空格
+	OLED_ShowString(0, 0, "SET WIFI", 12, 0); 
 	
 	while(ESP8266_SendCmd(ESP8266_ONENET_INFO, "CONNECT"))
 		ESP8266_DelayMs(500);
+	OLED_ShowString(0, 0, "                    ", 12, 0); // 20个空格
+	OLED_ShowString(0, 0, "SET ONENET", 12, 0); 	
 	
 	// 启动UART接收中断
 	HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);

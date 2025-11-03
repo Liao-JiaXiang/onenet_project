@@ -10,9 +10,9 @@
 
 
 /*============================ OneNET平台配置参数 ============================*/
-#define PROID		"0f2k5BIcU9"          ///< 产品ID
-#define AUTH_INFO	"version=2018-10-31&res=products%2F0f2k5BIcU9%2Fdevices%2Fbishe&et=1917057674&method=md5&sign=0Gk8G8RhNbYspiC%2ByXzgmg%3D%3D"  ///< 鉴权信息
-#define DEVID		"bishe"               ///< 设备名称
+#define PROID		"2796SgUprT"          ///< 产品ID
+#define AUTH_INFO	"version=2018-10-31&res=products%2F2796SgUprT%2Fdevices%2Fdht11&et=1793437266&method=md5&sign=zMMNXD5KStEn3kzSHNeY5g%3D%3D"  ///< 鉴权信息
+#define DEVID		"dht11"               ///< 设备名称
 
 /*============================ OneNET平台主题定义 ============================*/
 #define ONENET_PROPERTY_POST_TOPIC "$sys/" PROID "/" DEVID "/thing/property/post"           ///< 属性上报主题
@@ -102,7 +102,7 @@ _Bool OneNet_DevLink(void)
  */
 uint8_t OneNet_GenerateJsonData(char *t_payload)
 {
-	char json[]="{\"id\":\"123\",\"version\":\"1.0\",\"params\":{\"temp\":{\"value\":%d},\"humi\":{\"value\":%d},\"mq2\":{\"value\":%d}}}";  
+	char json[]="{\"id\":\"123\",\"version\":\"1.0\",\"params\":{\"temp\":{\"value\":%d},\"humi\":{\"value\":%d}}}";  
 	char t_json[256];  ///< JSON数据缓冲区(与buf数组大小保持一致)
 	uint16_t json_len;  // JSON数据长度
 	

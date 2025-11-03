@@ -31,6 +31,8 @@
 #include "key.h"
 // #include "servo.h"
 #include <string.h>
+#include "esp8266.h"
+#include "onenet.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -52,7 +54,7 @@
 
 /* USER CODE BEGIN PV */
 // 定义一个字节的接收缓冲区
-//uint8_t uart2_rx_byte;
+uint8_t uart2_rx_byte;
 
 // KEY1按键计数变量
 uint32_t key1_count = 0;
@@ -194,7 +196,23 @@ int main(void)
 	Display_Key1_Count();
 	
 	// 启动串口2接收中断
-//	HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);
+	HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);
+
+
+	OLED_ShowString(0, 0, "                    ", 12, 0); // 20个空格
+	OLED_ShowString(0, 0, "esp8266 initing", 12, 0); 
+	ESP8266_Init();
+	while(OneNet_DevLink())
+	{
+		OLED_ShowString(0, 0, "                    ", 12, 0); // 20个空格
+		OLED_ShowString(0, 0, "OneNETconnetting", 12, 0); 
+	}
+	OLED_ShowString(0, 0, "                    ", 12, 0); // 20个空格
+	OLED_ShowString(0, 0, "OneNET OK", 12, 0); 
+	
+	//	OneNET_Subscribe();//本项目不需要订阅
+	
+
 	
 	// // 启动TIM3 PWM输出
 	// HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
@@ -246,6 +264,7 @@ int main(void)
         
         // 显示温湿度数据
         Display_Temp_Humi(temp, humi);
+		OneNet_SendData();
       }
       else
       {
@@ -260,18 +279,6 @@ int main(void)
       }
       HAL_GPIO_TogglePin(GPIOC,GPIO_PIN_13);
     }
-    
-//    // 每10000ms测试一次ESP01连接
-//     static uint32_t esp01_test_tick = 0;
-//     if(HAL_GetTick() - esp01_test_tick > 10000)
-//     {
-//       esp01_test_tick = HAL_GetTick();
-//       Test_ESP01_Connection();
-//       // 显示ESP01模块返回的数据
-//       Display_ESP01_Response();
-//     }
-    
-    // 短延时以避免过度占用CPU
     HAL_Delay(5);
 
   }
@@ -330,7 +337,7 @@ void SystemClock_Config(void)
 //  if(huart->Instance == USART2)
 //  {
 //    // 调用ESP01模块的接收回调函数
-//     (huart);
+//     ESP01_UART_RxCpltCallback(huart);
 //    
 //    // 重新启动接收中断，使用正确的接收缓冲区
 //    HAL_UART_Receive_IT(&huart2, &uart2_rx_byte, 1);

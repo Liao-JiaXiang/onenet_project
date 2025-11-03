@@ -95,8 +95,7 @@ _Bool OneNet_DevLink(void)
  *   "version": "1.0",
  *   "params": {
  *     "temp": {"value": 25},
- *     "humi": {"value": 60},
- *     "mq2":  {"value": 200}
+ *     "humi": {"value": 60}
  *   }
  * }
  */

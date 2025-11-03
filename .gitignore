@@ -15,6 +15,7 @@ MDK-ARM/*.plg
 MDK-ARM/*.tra
 MDK-ARM/*.elf
 MDK-ARM/*.bin
+MDK-ARM/*.scvd
 MDK-ARM/*.build_log.htm
 MDK-ARM/*.uvgui*
 
